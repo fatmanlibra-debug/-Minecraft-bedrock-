@@ -27,7 +27,7 @@ Desktop: click to capture mouse, WASD, Space, left hold to mine/attack, right cl
 ## Browser and Android
 Open app/src/main/assets/index.html in a WebGL-capable browser. Runs offline with no third-party game assets or libraries. Android packages the same game in an immersive hardware-accelerated WebView.
 
-Local Android build: JDK 17, Android SDK 35, Gradle 8.9. Run gradle :app:assembleDebug from the repository root. APK output: app/build/outputs/apk/debug/app-debug.apk.
+Local Android build: JDK 17, Android SDK 35 and build-tools 35.0.0. Run `bash scripts/build-apk.sh` from the repository root; this compiles, packages, aligns, signs, and verifies the APK with SDK tools, avoiding Maven dependencies. Gradle remains an optional build route. APK output: app/build/outputs/apk/debug/app-debug.apk.
 Logic smoke check: node tests/smoke.cjs.
 
 ## Limitations
