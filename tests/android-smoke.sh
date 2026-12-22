@@ -25,6 +25,8 @@ grep -F 'STONEWAKE_GAME_READY' android-logcat.txt
 if grep -E 'AndroidRuntime.*Process: com.stonewake.game|Stonewake.*WebView initialization' android-logcat.txt; then exit 1; fi
 adb shell uiautomator dump /sdcard/stonewake-ui.xml
 adb pull /sdcard/stonewake-ui.xml /tmp/stonewake-ui.xml
+adb exec-out screencap -p > /tmp/stonewake-menu.png
+python3 -c "import PIL" || python3 -m pip install --quiet Pillow
 python3 - <<'PY'
 import re,subprocess,xml.etree.ElementTree as ET
 for n in ET.parse('/tmp/stonewake-ui.xml').iter('node'):
@@ -33,7 +35,27 @@ for n in ET.parse('/tmp/stonewake-ui.xml').iter('node'):
         if len(v)==4:
             subprocess.run(['adb','shell','input','tap',str((v[0]+v[2])//2),str((v[1]+v[3])//2)],check=True)
             break
-else: raise RuntimeError('New world button not available in Android WebView')
+else:
+    # WebView may omit its virtual accessibility tree until a screen reader
+    # is enabled. Find the actual rendered primary button, not a hardcoded tap.
+    from PIL import Image
+    im=Image.open('/tmp/stonewake-menu.png').convert('RGB')
+    w,h=im.size
+    pixels=im.load()
+    spans=[]
+    for y in range(h):
+        start=None
+        for x in range(w):
+            r,g,b=pixels[x,y]
+            match=abs(r-185)<=4 and abs(g-206)<=4 and abs(b-142)<=4
+            if match and start is None: start=x
+            if not match and start is not None:
+                if x-start>=30: spans.append((x-start,y,start,x))
+                start=None
+    if not spans: raise RuntimeError('Rendered New world button not found')
+    n,y,l,r=max(spans)
+    print('Tapping rendered New world button:',(l+r)//2,y,flush=True)
+    subprocess.run(['adb','shell','input','tap',str((l+r)//2),str(y)],check=True)
 PY
 for i in $(seq 1 20); do
   adb logcat -d -v brief | grep -F 'STONEWAKE_WORLD_READY' && break
