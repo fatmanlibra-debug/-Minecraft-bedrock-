@@ -1,0 +1,19 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const no=()=>{};let storage=new Map(),elements=new Map(),raf;
+const gl=new Proxy({}, {get:(o,k)=>['getShaderParameter','getProgramParameter'].includes(k)?()=>true:k==='getAttribLocation'?()=>0:k==='getUniformLocation'?()=>({}):k==='createBuffer'||k==='createShader'||k==='createProgram'||k==='createTexture'?()=>({}):no});
+const ctx2d={fillRect:no,drawImage:no};
+class El {constructor(){this.style={};this.classList={toggle:no};this.hidden=false;this.firstElementChild={style:{}};this.value='';}
+getContext(t){return t==='webgl'?gl:ctx2d}getBoundingClientRect(){return {left:0,top:0,width:116,height:116}}
+append(){}replaceChildren(){}addEventListener(){}querySelector(){return new El()}cloneNode(){return new El()}toDataURL(){return ''}}
+const document={getElementById(id){if(!elements.has(id))elements.set(id,new El());return elements.get(id)},createElement:()=>new El(),createTextNode:t=>t,body:new El(),addEventListener:no,exitPointerLock:no};
+document.getElementById('seed').value='38429';document.getElementById('mode').value='survival';
+const sandbox={document,window:{},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),innerWidth:960,innerHeight:540,devicePixelRatio:1,addEventListener:no,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},setTimeout:no,console,Math,Float32Array,Uint8Array};
+vm.createContext(sandbox);vm.runInContext(source,sandbox,{filename:'game.js'});const run=s=>vm.runInContext(s,sandbox),state=()=>sandbox.window.Stonewake.state();
+run('startNew()');assert.equal(state().seed,38429);assert.equal(state().position.hp,20);assert.equal(run('collides(p.x,p.y,p.z)'),false);assert.equal(run('get(10,0,10)'),19);
+let sum=run('blocks.reduce((s,b)=>s+b,0)');assert.ok(sum>100000);run('generate()');assert.equal(run('blocks.reduce((s,b)=>s+b,0)'),sum);
+run('add(6,2);use(6);add(10,4)');assert.equal(state().inventory[6],1);assert.equal(state().inventory[10],4);
+run('change(64,30,64,10)');assert.equal(run('get(64,30,64)'),10);run('saveWorld(false);loadWorld()');assert.equal(run('get(64,30,64)'),10);assert.equal(state().inventory[10],4);
+run('chunk(4,4)');assert.ok(state().chunks>0);assert.ok(run('chunks.get("4,4").op.n')>0);raf(16);assert.ok(state().playing);assert.ok(state().chunks>1);
+run('pause()');assert.equal(state().playing,false);run('openGame();bag()');assert.equal(state().playing,false);run('openGame()');assert.equal(state().playing,true);
+console.log('PASS: seed, terrain, spawn collision, inventory, edits, persistence, chunk meshing, render loop and menus (mock WebGL/DOM).');
