@@ -11,9 +11,13 @@ document.getElementById('seed').value='38429';document.getElementById('mode').va
 const sandbox={document,window:{},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),innerWidth:960,innerHeight:540,devicePixelRatio:1,addEventListener:no,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},setTimeout:no,console,Math,Float32Array,Uint8Array};
 vm.createContext(sandbox);vm.runInContext(source,sandbox,{filename:'game.js'});const run=s=>vm.runInContext(s,sandbox),state=()=>sandbox.window.Stonewake.state();
 run('startNew()');assert.equal(state().seed,38429);assert.equal(state().position.hp,20);assert.equal(run('collides(p.x,p.y,p.z)'),false);assert.equal(run('get(10,0,10)'),19);
-let sum=run('blocks.reduce((s,b)=>s+b,0)');assert.ok(sum>100000);run('generate()');assert.equal(run('blocks.reduce((s,b)=>s+b,0)'),sum);
+let sum=run('dataChunk(4,4).reduce((s,b)=>s+b,0)');assert.ok(sum>1000);run('generate()');assert.equal(run('dataChunk(4,4).reduce((s,b)=>s+b,0)'),sum);assert.ok(run('get(-1200,0,34000)')===19);assert.ok(run('dataChunk(-10,31).some(b=>b===3||b===17)'));
 run('add(6,2);use(6);add(10,4)');assert.equal(state().inventory[6],1);assert.equal(state().inventory[10],4);
-run('change(64,30,64,10)');assert.equal(run('get(64,30,64)'),10);run('saveWorld(false);loadWorld()');assert.equal(run('get(64,30,64)'),10);assert.equal(state().inventory[10],4);
+run('change(64,85,64,10);change(-17,85,16,11)');assert.equal(run('get(64,85,64)'),10);run('dataChunks.clear()');assert.equal(run('get(-17,85,16)'),11);run('saveWorld(false);loadWorld()');assert.equal(run('get(64,85,64)'),10);assert.equal(run('get(-17,85,16)'),11);assert.equal(state().inventory[10],4);
 run('chunk(4,4)');assert.ok(state().chunks>0);assert.ok(run('chunks.get("4,4").op.n')>0);raf(16);assert.ok(state().playing);assert.ok(state().chunks>1);
 run('pause()');assert.equal(state().playing,false);run('openGame();bag()');assert.equal(state().playing,false);run('openGame()');assert.equal(state().playing,true);
+run('benchAccess=false;craftGrid=[6,0,0,0,0,0,0,0,0]');assert.equal(run('matchedRecipe()[0]'),10);assert.equal(run('craftNow()'),true);assert.equal(state().inventory[6],0);assert.equal(state().inventory[10],8);
+run('craftGrid=[3,3,3,0,31,0,0,31,0];add(3,3);add(31,2)');assert.equal(run('matchedRecipe()'),undefined);run('benchAccess=true');assert.equal(run('matchedRecipe()[0]'),32);assert.equal(run('craftNow()'),true);assert.equal(state().inventory[32],1);
+run('change(70,80,70,35);change(70,81,70,26);crops[idx(70,81,70)]=.01;simulation(.05)');assert.equal(run('get(70,81,70)'),27);
+run('kilns["1,2,3"]={remaining:.01,output:24,count:0};simulation(.05)');assert.equal(run('kilns["1,2,3"].count'),1);
 console.log('PASS: seed, terrain, spawn collision, inventory, edits, persistence, chunk meshing, render loop and menus (mock WebGL/DOM).');
