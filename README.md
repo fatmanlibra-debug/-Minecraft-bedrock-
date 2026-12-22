@@ -32,3 +32,11 @@ Logic smoke check: node tests/smoke.cjs.
 
 ## Limitations
 Independent playable prototype. No proprietary game source/assets, Java save format or Java mods, multiplayer, complex circuitry, armor/enchantments, procedural villages, or polished native rendering. Fluid simulation is simplified and terrain still has a coordinate limit. Mocked DOM/WebGL logic tests do not establish actual GPU or physical-device performance.
+
+## 0.3.1 — Frontiers & recovery
+- Rebuilt Android startup with a local asset origin, safe graphics mode, renderer crash recovery and copyable diagnostics. Earlier file-origin saves may not be visible after this update; Android does not migrate browser-origin storage automatically.
+- New worlds generate original surface settlements, ruins and underground chambers, supply caches, a new sky shader with moving sun/moon and clouds, and additional building materials. Old browser saves retain generation 2.
+- Iron armor, shields, improved melee, hostile variants, projectile bows, and a basic wire/switch gate system.
+- Recipe packs: choose Packs and paste the JSON from examples/recipe-pack.json. No arbitrary scripts or external game mods are executed.
+- LAN play: see server/README.md. Shared positions and block edits; no account or public relay provided.
+- Android releases require Android emulator launch and world-entry test to succeed. Desktop/mobile WebGL rendering and LAN protocol checks run separately.

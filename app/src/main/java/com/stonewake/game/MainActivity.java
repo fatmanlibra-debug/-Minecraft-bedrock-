@@ -43,7 +43,7 @@ public final class MainActivity extends Activity {
             root.setBackgroundColor(Color.rgb(18,30,25));
             setContentView(root);
             safeMode=getPreferences(MODE_PRIVATE).getBoolean("safeMode",false);
-            root.post(()->{if(!shuttingDown){immersive(); startWeb(safeMode);}});
+            root.post(new Runnable(){ public void run(){if(!shuttingDown){immersive();startWeb(safeMode);}}});
         } catch(Throwable e){fatal("Activity setup",e);}
     }
     private void startWeb(boolean safe) {
@@ -84,7 +84,7 @@ public final class MainActivity extends Activity {
                     return !"stonewake.local".equals(request.getUrl().getHost());
                 }
                 @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
-                    if(request.isForMainFrame()){lastError="WebView load "+error.getErrorCode()+": "+error.getDescription();Log.e(TAG,lastError);root.post(()->showRecovery(lastError));}
+                    if(request.isForMainFrame()){lastError="WebView load "+error.getErrorCode()+": "+error.getDescription();Log.e(TAG,lastError);root.post(new Runnable(){ public void run(){showRecovery(lastError);}});}
                 }
                 @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
                     lastError="Graphics/WebView renderer stopped (crashed="+detail.didCrash()+", priority="+detail.rendererPriorityAtExit()+")";
@@ -92,8 +92,8 @@ public final class MainActivity extends Activity {
                     if(root!=null)root.removeView(view);
                     if(web==view)web=null;
                     try{view.destroy();}catch(Throwable ignored){}
-                    if(!rendererRetried&&!shuttingDown){rendererRetried=true;root.post(()->startWeb(true));}
-                    else if(!shuttingDown)root.post(()->showRecovery(lastError));
+                    if(!rendererRetried&&!shuttingDown){rendererRetried=true;root.post(new Runnable(){ public void run(){startWeb(true);}});}
+                    else if(!shuttingDown)root.post(new Runnable(){ public void run(){showRecovery(lastError);}});
                     return true;
                 }
             });
@@ -116,9 +116,9 @@ public final class MainActivity extends Activity {
         panel.setPadding(28,24,28,24);panel.setBackgroundColor(Color.rgb(18,30,25));
         TextView title=new TextView(this);title.setText("Stonewake — recovery mode");title.setTextSize(23);title.setTextColor(Color.WHITE);panel.addView(title);
         TextView text=new TextView(this);text.setText(message+"\nTry the low-graphics launch. If it still fails, copy this diagnostic for support.");text.setTextColor(Color.LTGRAY);text.setGravity(Gravity.CENTER);panel.addView(text);
-        Button retry=new Button(this);retry.setText("Launch in safe mode");retry.setOnClickListener(v->{rendererRetried=false;startWeb(true);});panel.addView(retry);
-        Button normal=new Button(this);normal.setText("Retry normal launch");normal.setOnClickListener(v->{rendererRetried=false;startWeb(false);});panel.addView(normal);
-        Button copy=new Button(this);copy.setText("Copy diagnostic");copy.setOnClickListener(v->{ClipboardManager clipboard=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);clipboard.setPrimaryClip(ClipData.newPlainText("Stonewake diagnostic",message+"; Android "+Build.VERSION.RELEASE+"; "+Build.MODEL));});panel.addView(copy);
+        Button retry=new Button(this);retry.setText("Launch in safe mode");retry.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rendererRetried=false;startWeb(true);}});panel.addView(retry);
+        Button normal=new Button(this);normal.setText("Retry normal launch");normal.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rendererRetried=false;startWeb(false);}});panel.addView(normal);
+        Button copy=new Button(this);copy.setText("Copy diagnostic");copy.setOnClickListener(new View.OnClickListener(){public void onClick(View v){ClipboardManager clipboard=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);clipboard.setPrimaryClip(ClipData.newPlainText("Stonewake diagnostic",message+"; Android "+Build.VERSION.RELEASE+"; "+Build.MODEL));}});panel.addView(copy);
         root.addView(panel,new FrameLayout.LayoutParams(-1,-1));
     }
     private void immersive(){
@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
         WebView old=web;web=null;if(old!=null){try{if(root!=null)root.removeView(old);old.stopLoading();old.destroy();}catch(Throwable e){Log.w(TAG,"WebView dispose",e);}}
     }
     private void evaluate(String js){if(web!=null)try{web.evaluateJavascript(js,null);}catch(Throwable e){Log.w(TAG,"JS lifecycle callback",e);}}
-    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&root!=null)root.post(this::immersive);}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&root!=null)root.post(new Runnable(){public void run(){immersive();}});}
     @Override public void onPause(){evaluate("if(window.Stonewake){Stonewake.save();Stonewake.pause();}");super.onPause();}
     @Override public void onBackPressed(){evaluate("if(window.Stonewake){Stonewake.pause();}");}
     @Override protected void onDestroy(){shuttingDown=true;disposeWeb();super.onDestroy();}

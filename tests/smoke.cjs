@@ -20,4 +20,10 @@ run('benchAccess=false;craftGrid=[6,0,0,0,0,0,0,0,0]');assert.equal(run('matched
 run('craftGrid=[3,3,3,0,31,0,0,31,0];add(3,3);add(31,2)');assert.equal(run('matchedRecipe()'),undefined);run('benchAccess=true');assert.equal(run('matchedRecipe()[0]'),32);assert.equal(run('craftNow()'),true);assert.equal(state().inventory[32],1);
 run('change(70,80,70,35);change(70,81,70,26);crops[idx(70,81,70)]=.01;simulation(.05)');assert.equal(run('get(70,81,70)'),27);
 run('kilns["1,2,3"]={remaining:.01,output:24,count:0};simulation(.05)');assert.equal(run('kilns["1,2,3"].count'),1);
+run('change(75,80,75,51);change(76,80,75,50);change(77,80,75,52);toggleCircuit(75,80,75,true)');assert.equal(run('get(77,80,75)'),53);run('toggleCircuit(75,80,75,false)');assert.equal(run('get(77,80,75)'),52);
+run('add(42);add(44);armorEquipped=true;shieldRaised=true;p.hp=20;hurt(4)');assert.ok(state().position.hp>18&&state().position.hp<20);
+run('add(48);add(49,2);fireArrow()');assert.equal(run('projectiles.length'),1);assert.equal(state().inventory[49],1);
+assert.equal(run('validatePack({name:"Custom",recipes:[[13,2,[[8,8]]]]}).recipes.length'),1);
+assert.throws(()=>run('validatePack({name:"Bad",recipes:[[999,2,[[8]]]]})'));
+assert.ok(run('Array.from({length:10},(_,a)=>dataChunk(a,a)).some(chunk=>chunk.includes(45))'),'seed should generate supply structures');
 console.log('PASS: seed, terrain, spawn collision, inventory, edits, persistence, chunk meshing, render loop and menus (mock WebGL/DOM).');

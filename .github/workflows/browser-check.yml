@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright-core@1.52.0 pngjs@7.0.0
+      - run: npm install --prefix server --ignore-scripts --no-audit --no-fund
+      - run: node server/test.cjs
       - run: node tests/browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
